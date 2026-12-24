@@ -1,7 +1,7 @@
 import {
-  BufferAttribute, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry,
+  BufferAttribute, BackSide, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry,
   DirectionalLight, DoubleSide, FrontSide, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, SRGBColorSpace, WebGLRenderer,
+  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { barcode, jobs, projects } from "./work";
@@ -9,6 +9,8 @@ import { barcode, jobs, projects } from "./work";
 const INK = "#15143a", PAPER = "#f4f5f1", CANARY = "#ffd92e", PINK = "#ff8fb8";
 const W = 1.55, L = 7.75, SEG = 150; // paper width, full length, segments along the length
 const INTRO_FEED = 3.38; // paper showing once the first print stops
+const BLANK_STEP = 0.6, BLANK_MAX = 3.6; // blank paper per press of the pink button, and the most before it tears
+const STUB = 0.25; // what still pokes out of the slot after a cut
 const TEX_W = 768, TEX_H = Math.round((TEX_W * L) / W);
 const TEX_SCALE = 1.5; // extra texture pixels for high-density screens
 
@@ -71,6 +73,33 @@ function drawReceipt(canvas: HTMLCanvasElement, copy: number) {
   const code = barcode("AADITYA MOHAN");
   const k = (TEX_W - m * 2) / code.width;
   code.bars.forEach(([x, w]) => c.fillRect(m + x * k, y, w * k, 190));
+}
+
+/** Scissors lying sideways and drawn wide: the top of the printer is seen almost edge-on. */
+function drawScissors() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = PINK;
+  c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = c.fillStyle = INK;
+  c.lineCap = "round";
+  c.translate(128, 128);
+  c.rotate(Math.PI / 2);
+  c.scale(1.4, 1.1);
+  c.translate(-128, -128);
+  for (const side of [-1, 1]) {
+    c.lineWidth = 17;
+    c.beginPath();
+    c.arc(128 + side * 38, 184, 24, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 19;
+    c.beginPath();
+    c.moveTo(128 + side * 26, 162);
+    c.lineTo(128 - side * 32, 50);
+    c.stroke();
+  }
+  return canvas;
 }
 
 export type Printer = { print: () => void; dispose: () => void };
@@ -137,8 +166,16 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
   part(new BoxGeometry(1.78, 0.07, 0.03), steel, 0, 0.93, 0.43);
   const tooth = new CylinderGeometry(0.001, 0.03, 0.05, 4);
   for (let i = 0; i < 28; i++) part(tooth, steel, -0.85 + i * 0.063, 0.985, 0.43);
-  const button = part(new CylinderGeometry(0.13, 0.13, 0.1, 32), pink, 0.88, 0.9, 0.68);
-  const led = part(new CylinderGeometry(0.035, 0.035, 0.03, 16), steel, 0.6, 0.895, 0.7);
+  const button = part(new CylinderGeometry(0.2, 0.2, 0.1, 40), pink, 0.88, 0.9, 0.69);
+  const cutter = part(new CylinderGeometry(0.2, 0.2, 0.1, 40), pink, -0.88, 0.9, 0.69);
+  const scissors = new CanvasTexture(drawScissors());
+  scissors.colorSpace = SRGBColorSpace;
+  scissors.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const label = new Mesh(new CircleGeometry(0.197, 40), new MeshStandardMaterial({ map: scissors, roughness: 0.4 }));
+  label.rotation.x = -Math.PI / 2;
+  label.position.y = 0.051;
+  cutter.add(label);
+  const led = part(new CylinderGeometry(0.035, 0.035, 0.03, 16), steel, 0.54, 0.895, 0.7);
   for (let i = 0; i < 5; i++) part(new BoxGeometry(0.62, 0.025, 0.02), dark, -0.72, 0.3 + i * 0.085, 1.0);
 
   const floor = new Mesh(new PlaneGeometry(14, 14), new ShadowMaterial({ color: "#0b0b4a", opacity: 0.42 }));
@@ -163,11 +200,18 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
   const strip = new BufferGeometry();
   strip.setAttribute("position", pos).setAttribute("normal", nor).setAttribute("uv", uv).setIndex(index);
   const face = new MeshStandardMaterial({ map: tex, roughness: 0.85, side: FrontSide });
+  // Blank paper is spliced in at `cut`; both are fractions of L, measured from the tip.
+  const cut = { value: 0 }, blank = { value: 0 };
   // The paper is always shown smaller than its texture; default mipmapping blurs the print.
   face.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    Object.assign(shader.uniforms, { cut, blank });
+    shader.fragmentShader = "uniform float cut, blank;\n" + shader.fragmentShader.replace(
       "#include <map_fragment>",
-      "diffuseColor *= texture2D( map, vMapUv, -0.9 );"
+      `float down = 1.0 - vMapUv.y;
+      vec4 before = texture2D( map, vMapUv, -0.9 );
+      vec4 after = texture2D( map, vMapUv + vec2( 0.0, blank ), -0.9 );
+      vec4 empty = texture2D( map, vec2( 0.01, 0.99 ) );
+      diffuseColor *= down < cut ? before : down < cut + blank ? empty : after;`
     );
   };
   const back = new MeshStandardMaterial({ color: "#dcdde6", roughness: 0.9, side: BackSide });
@@ -189,7 +233,7 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
       const d = i * step, tip = feed - d;
       // lean back slightly, sway more with height, and keep the roll's curl near the tip
       const curl = Math.max(0, 1 - tip / 0.85);
-      const a = 0.05 + 0.035 * d + Math.sin(d * 1.25 - t * 1.1) * 0.03 * Math.min(d, 2.5) + curl * curl * 2.7;
+      const a = 0.05 + 0.035 * d + Math.sin(d * 1.25 - t * 1.1) * 0.03 * Math.min(d, 2.5) + curl * curl * 2.7 * Math.min(1, feed / 1.5);
       if (i > 0) {
         y += Math.cos(a) * step;
         z -= Math.sin(a) * step;
@@ -207,13 +251,26 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
 
   // ---- state
   let feed = still ? INTRO_FEED : 0.25;
-  let goal = INTRO_FEED;
+  let empty = false; // the receipt was cut off, so only blank paper is loaded
+  let cutting = false; // this tear ends with an empty printer, not a new receipt
   let tear = 0; // seconds since the tear began; 0 when attached
-  let press = 0;
+  let press = 0, snip = 0; // how far each button is pushed in
   let px = 0, py = 0, rx = 0, ry = 0;
   let visible = true, raf = 0, last = 0, clock = 0;
 
-  const scrolled = () => Math.min(1, Math.max(0, scrollY / innerHeight));
+  const scrolled = () => (still ? 0 : Math.min(1, Math.max(0, scrollY / innerHeight)));
+  // scrolling feeds more paper out of the top of the screen
+  const target = () => (empty ? 0 : INTRO_FEED + scrolled() * (L - INTRO_FEED)) + blank.value * L;
+
+  /** What the slot holds once the old paper is gone. */
+  function reload() {
+    empty = cutting;
+    cut.value = 0;
+    blank.value = empty ? STUB / L : 0;
+    if (empty) return;
+    drawReceipt(sheet, ++copy);
+    tex.needsUpdate = true;
+  }
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
@@ -221,9 +278,7 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
     last = now;
     clock += dt;
 
-    // scrolling feeds more paper out of the top of the screen
-    goal = INTRO_FEED + scrolled() * (L - INTRO_FEED);
-    const gap = goal - feed;
+    const gap = target() - feed;
     const printing = !tear && gap > 0.01;
     if (printing) {
       const line = Math.sin(clock * 55) > -0.35 ? 1 : 0.08; // line feed: go, stop, go
@@ -236,17 +291,18 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
       paper.position.set(e * 1.6, e * 6.5, e * 1.2);
       paper.rotation.z = -e * 0.7;
       if (k === 1) {
-        drawReceipt(sheet, ++copy);
-        tex.needsUpdate = true;
+        reload();
         paper.position.set(0, 0, 0);
         paper.rotation.z = 0;
-        feed = 0.25;
+        feed = empty ? 0 : 0.25;
         tear = 0;
       }
     }
 
     press = Math.max(0, press - dt * 5);
     button.position.y = 0.9 - press * 0.05;
+    snip = Math.max(0, snip - dt * 5);
+    cutter.position.y = 0.9 - snip * 0.05;
     led.material = printing ? pink : steel;
     rig.position.x = printing ? Math.sin(clock * 90) * 0.004 : 0;
     rx += (px - rx) * Math.min(1, dt * 5);
@@ -258,7 +314,7 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
 
   function renderStill() {
     rig.rotation.y = -0.34;
-    bend(INTRO_FEED, 0);
+    bend(target(), 0);
     renderer.render(scene, camera);
   }
 
@@ -282,6 +338,47 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
       raf = requestAnimationFrame(frame);
     }
   };
+  // Measured on screen, not raycast: the buttons are too small a target on a phone.
+  const spot = new Vector3();
+  const buttonAt = (e: MouseEvent) => {
+    const box = renderer.domElement.getBoundingClientRect();
+    const away = (mesh: Mesh) => {
+      mesh.getWorldPosition(spot).project(camera);
+      const x = box.left + ((spot.x + 1) / 2) * box.width, y = box.top + ((1 - spot.y) / 2) * box.height;
+      return Math.hypot(e.clientX - x, e.clientY - y);
+    };
+    const feeder = away(button), cut = away(cutter);
+    if (Math.min(feeder, cut) > Math.max(32, box.height * 0.05)) return null;
+    return feeder < cut ? feedBlank : cutPaper;
+  };
+  function tearOff(leaveEmpty: boolean) {
+    if (leaveEmpty && (tear || (empty && blank.value * L <= STUB))) return; // nothing to cut
+    cutting = leaveEmpty;
+    if (still) {
+      reload();
+      renderStill();
+    } else if (!tear) tear = 0.001;
+  }
+  function print() {
+    press = 1;
+    tearOff(false);
+  }
+  function cutPaper() {
+    snip = 1;
+    tearOff(true);
+  }
+  function feedBlank() {
+    if (tear) return;
+    if (blank.value * L + BLANK_STEP > BLANK_MAX + 0.01) return print();
+    if (!blank.value) cut.value = (target() - 0.13) / L; // 0.13 is still hidden behind the cutter
+    blank.value += BLANK_STEP / L;
+    press = 1;
+    if (still) renderStill();
+  }
+  renderer.domElement.addEventListener("click", (e) => buttonAt(e)?.());
+  renderer.domElement.addEventListener("pointermove", (e) => {
+    renderer.domElement.style.cursor = buttonAt(e) ? "pointer" : "";
+  });
   const onMove = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
     px = (e.clientX / innerWidth) * 2 - 1;
@@ -300,16 +397,7 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
   run();
 
   return {
-    print() {
-      if (still) {
-        drawReceipt(sheet, ++copy);
-        tex.needsUpdate = true;
-        renderStill();
-        return;
-      }
-      press = 1;
-      if (!tear) tear = 0.001;
-    },
+    print,
     dispose() {
       cancelAnimationFrame(raf);
       sizes.disconnect();
@@ -324,6 +412,7 @@ export async function mountPrinter(host: HTMLElement, still: boolean): Promise<P
       });
       [pink, steel].forEach((mat) => mat.dispose());
       tex.dispose();
+      scissors.dispose();
       sun.dispose();
       renderer.dispose();
       renderer.domElement.remove();

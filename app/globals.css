@@ -113,7 +113,7 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
 .hero-copy { max-width: 24em; display: grid; gap: 1.75rem; font-size: clamp(1.125rem, 1.5vw, 2.25rem); line-height: 1.4; position: relative; z-index: 2; }
 .hero-copy .btn { font-size: 1.0625rem; }
 .hero-printer { position: absolute; inset: 0 0 0 auto; width: 50vw; pointer-events: none; }
-.hero-printer canvas { display: block; }
+.hero-printer canvas { display: block; pointer-events: auto; }
 .receipt-flat { width: 40%; margin: 5rem auto 0; height: auto !important; max-height: calc(100% - 5rem); object-fit: cover; object-position: top; }
 
 /* ---------- work: one continuous receipt */
@@ -256,6 +256,7 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
   .hero { justify-content: flex-start; gap: 1.25rem; padding-top: calc(var(--bar) + 1.75rem); }
   .hero-name { font-size: 21vw; }
   .hero-printer { position: relative; order: 2; width: 100%; height: 25rem; margin-block: -2.5rem -0.5rem; }
+  .hero-printer canvas { clip-path: inset(2.25rem 0 0); } /* long paper stops below the name */
   .hero-copy { order: 3; }
   .receipt-flat { margin-top: 3rem; max-height: calc(100% - 4rem); }
   .cutter { font-size: 0.875rem; }
