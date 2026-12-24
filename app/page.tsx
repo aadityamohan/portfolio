@@ -1,31 +1,27 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import Navigation from "@/components/Navigation";
-import Hero from "@/components/Hero";
-import Skills from "@/components/Skills";
-import Experience from "@/components/Experience";
-import Projects from "@/components/Projects";
 import Contact from "@/components/Contact";
-import StatusBar from "@/components/StatusBar";
-
-const SmoothScroll = dynamic(() => import("@/components/SmoothScroll"), { ssr: false });
-const MatrixRain = dynamic(() => import("@/components/MatrixRain"), { ssr: false });
+import Hero from "@/components/Hero";
+import Projects from "@/components/Projects";
+import Stack from "@/components/Stack";
+import Work from "@/components/Work";
 
 export default function Home() {
   return (
-    <SmoothScroll>
-      <MatrixRain />
-      <div className="crt-overlay" aria-hidden />
-      <main className="relative pb-10">
-        <Navigation />
+    <>
+      <a className="skip" href="#work">Skip to work</a>
+      <nav className="cutter" aria-label="Main">
+        <a href="#top" className="cutter-name">Aaditya</a>
+        <a href="#work">Work</a>
+        <a href="#projects">Projects</a>
+        <a href="#stack">Stack</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <main>
         <Hero />
-        <Skills />
-        <Experience />
+        <Work />
         <Projects />
-        <Contact />
+        <Stack />
       </main>
-      <StatusBar />
-    </SmoothScroll>
+      <Contact />
+    </>
   );
 }
