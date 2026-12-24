@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Screenshots are already small webp files, and /_next/image returns 400 on Netlify.
+    unoptimized: true,
   },
 };
 
