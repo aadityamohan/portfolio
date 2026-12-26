@@ -124,6 +124,22 @@ export const projects = [
     note: "The API sleeps when idle; the first answer can take 30 seconds.",
   },
   {
+    id: "healshore",
+    name: "Healshore",
+    kind: "Medical travel website",
+    copy: "pink",
+    summary:
+      "A site for US and UK patients planning treatment in India: four specialities, price comparisons and an enquiry form.",
+    points: [
+      "Drag-to-turn 3D organs and a sky that changes as you scroll, in hand-written WebGL with no 3D library.",
+      "A trip calculator adds up treatment, fees, flights and stay.",
+      "Complete still versions for reduced motion, no WebGL and no JavaScript.",
+    ],
+    uses: ["Next.js", "React", "TypeScript", "Tailwind CSS", "WebGL", "Zod", "Resend", "Vitest", "Playwright", "Vercel"],
+    demo: "https://healshore.vercel.app",
+    note: "Not launched yet, so the prices are estimates.",
+  },
+  {
     id: "splitter",
     name: "Splitter",
     kind: "Group expense manager",
@@ -163,6 +179,7 @@ export const projects = [
     points: [
       "QR sign-in with persistent sessions behind a JWT-secured API.",
       "Validated CSV import and export: 90% less manual data entry, 40% faster sends.",
+      "95 of every 100 messages delivered.",
     ],
     uses: ["Node.js", "React", "Express", "MongoDB", "Baileys"],
     demo: "/demos/whatsapp-sender/index.html",

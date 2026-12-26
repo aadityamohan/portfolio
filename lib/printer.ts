@@ -8,7 +8,7 @@ import { barcode, jobs, projects } from "./work";
 
 const INK = "#15143a", PAPER = "#f4f5f1", CANARY = "#ffd92e", PINK = "#ff8fb8";
 const W = 1.55, L = 7.75, SEG = 150; // paper width, full length, segments along the length
-const INTRO_FEED = 3.38; // paper showing once the first print stops
+const INTRO_FEED = 3.49; // paper showing once the first print stops
 const BLANK_STEP = 0.6, BLANK_MAX = 3.6; // blank paper per press of the pink button, and the most before it tears
 const STUB = 0.25; // what still pokes out of the slot after a cut
 const TEX_W = 768, TEX_H = Math.round((TEX_W * L) / W);

@@ -14,14 +14,10 @@ function Shot({ id, alt }: { id: string; alt: string }) {
 
 const visuals: Record<string, ReactNode> = {
   docsagent: <Shot id="docsagent" alt="DocsAgent answering a question about SLAs from its help-centre documents" />,
+  healshore: <Shot id="healshore" alt="Healshore cardiac care page with a 3D human heart you can turn" />,
   splitter: <SplitDemo />,
-  railbuild: <Shot id="railbuild" alt="RailBuild Pro admin dashboard with project progress, crew on site and budget" />,
-  whatsapp: (
-    <figure className="delivery">
-      <div aria-hidden>{Array.from({ length: 100 }, (_, i) => <i key={i} className={i < 95 ? "sent" : ""} />)}</div>
-      <figcaption>95 of every 100 messages delivered</figcaption>
-    </figure>
-  ),
+  railbuild: <Shot id="railbuild" alt="RailBuild Pro dashboard drawing each project as railway track laid towards today, next to a list of what needs attention" />,
+  whatsapp: <Shot id="whatsapp" alt="WhatsApp Sender partway through a send, with each person's status and the message they received" />,
   store: (
     <ol className="flow">
       <li><b>Sanity</b> stocks the shelves</li>

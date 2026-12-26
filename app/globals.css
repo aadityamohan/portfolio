@@ -173,11 +173,6 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
 .split ul { border-top: 2px dashed; padding-top: 0.75rem; min-height: 15.5rem; }
 .split li { display: flex; justify-content: space-between; align-items: baseline; padding-block: 0.25rem; }
 
-.delivery div { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; }
-.delivery i { aspect-ratio: 1 / 2.4; border: 1.5px solid var(--ink); }
-.delivery .sent { background: var(--ink); }
-.delivery figcaption { margin-top: 1rem; font-weight: 700; }
-
 .flow { font-size: clamp(1.25rem, 2.2vw, 1.9rem); line-height: 1.15; }
 .flow li { padding-block: 1rem; border-top: 2px solid; }
 .flow b { font-family: var(--font-display); font-weight: 900; font-stretch: 120%; }
@@ -197,8 +192,6 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
   }
   .sheet:not(:first-of-type) { margin-top: 5rem; }
   .sheet-anchor:not(:first-of-type) { scroll-margin-top: -5rem; } /* skip the gap above the sheet */
-  .delivery div { height: 28rem; grid-template-rows: repeat(5, 1fr); }
-  .delivery i { aspect-ratio: auto; }
   .shot img { max-height: 27rem; object-fit: cover; object-position: top; }
   .sheet:has(:focus-visible) { z-index: 1; } /* never tab into a covered sheet */
   .flow { height: 100%; display: grid; grid-template-rows: repeat(3, 1fr); font-size: clamp(1.9rem, 2.6vw, 2.75rem); }
@@ -264,7 +257,6 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
   .cutter-name::before { content: "AM"; font-size: 1rem; }
   .line-item { grid-template-columns: 1fr; gap: 0.3rem; }
   .amount { text-align: left; }
-  .delivery div { gap: 3px; }
 }
 
 /* ---------- motion: paper feeds. Content is already visible without any of this */
@@ -278,7 +270,6 @@ h1, h2, .job-head h3, .sheet h3, .contact-mail {
     .barcode { animation: scan linear backwards; animation-timeline: view(); animation-range: entry 0% entry 100%; }
     .shot-thermal { animation: develop linear both; animation-timeline: view(); animation-range: entry 50% entry 140%; }
     .hero-name { animation: squash linear both; animation-timeline: scroll(); animation-range: 0 90svh; }
-    .delivery div { animation: print steps(5) backwards; animation-timeline: view(); animation-range: entry 40% entry 110%; }
   }
 }
 @keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20% 0); } }
