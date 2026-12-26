@@ -66,7 +66,7 @@
 
   addEventListener("DOMContentLoaded", () => {
     const note = document.createElement("div");
-    note.textContent = "Demo: sending is simulated in your browser. No WhatsApp account is connected and no message is sent.";
+    note.textContent = "Demo: no real messages are sent.";
     note.style.cssText = "background:#ffe08a;color:#10261d;padding:10px 20px;font-size:14px;font-weight:700";
     document.body.prepend(note);
     emit("send:state", { id: null, active: false, results: [] });

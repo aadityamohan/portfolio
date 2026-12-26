@@ -172,16 +172,16 @@ export const projects = [
   {
     id: "whatsapp",
     name: "WhatsApp Sender",
-    kind: "Bulk messaging desktop app",
+    kind: "Bulk messaging web app",
     copy: "paper",
     summary:
-      "Automated messaging for Windows, macOS and Linux, handling more than 100 concurrent requests.",
+      "Write one message, and everyone on your list gets their own copy over WhatsApp.",
     points: [
-      "QR sign-in with persistent sessions behind a JWT-secured API.",
-      "Validated CSV import and export: 90% less manual data entry, 40% faster sends.",
-      "95 of every 100 messages delivered.",
+      "Shows exactly what each person will receive before anything is sent.",
+      "Catches bad and repeated numbers in a CSV, then tracks every send, with retry and a results file.",
+      "QR sign-in with a saved session, and a password whenever it runs on a server.",
     ],
-    uses: ["Node.js", "React", "Express", "MongoDB", "Baileys"],
+    uses: ["Node.js", "Express", "Socket.IO", "whatsapp-web.js"],
     demo: "/demos/whatsapp-sender/index.html",
     code: "https://github.com/aadityamohan/whatsapp-sender",
     note: "The demo simulates sending in your browser. No real messages go out.",
